@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>文献缺口与题目建议 · MVP</title>
+<!-- 版本：v0.10（右侧结果区补空状态：四步流程 + 示例缺口，契合校样纸主题） -->
+<style>
+  :root {
+    --bg:#070B14;
+    --glass:rgba(255,255,255,0.04);
+    --glass-strong:rgba(255,255,255,0.06);
+    --stroke:rgba(255,255,255,0.09);
+    --stroke-strong:rgba(255,255,255,0.16);
+    --txt:#E8EDF7;
+    --txt-2:#9AA6BD;
+    --txt-3:#5E6B84;
+    --cyan:#22D3EE;
+    --violet:#8B5CF6;
+    --indigo:#6366F1;
+    --grad:linear-gradient(120deg,#22D3EE 0%,#818CF8 50%,#C084FC 100%);
+    --mark-bg:rgba(34,211,238,0.18);
+    --mark-txt:#8EEBFA;
+    --ok:#34D399;
+    --warn:#FBBF24;
+    --err:#F87171;
+    --mono:ui-monospace,"SF Mono","Cascadia Code","JetBrains Mono",Consolas,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0;
+    font-family: var(--sans);
+    color: var(--txt);
+    background: var(--bg);
+    line-height: 1.65;
+    font-size: 15px;
+  }
+  ::selection { background: rgba(34,211,238,0.30); }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 28px 22px 72px; position: relative; z-index: 2; }
+
+  /* 品牌头部 */
+  .brand { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; }
+  .brand .logo {
+    width: 42px; height: 42px; border-radius: 13px; flex: none;
+    background: var(--grad); display: grid; place-items: center;
+    box-shadow: 0 0 0 1px rgba(255,255,255,0.18) inset, 0 10px 30px rgba(99,102,241,0.45);
+    font-weight: 700; font-size: 19px; color: #04121a;
+  }
+  h1 {
+    margin: 0; font-size: 25px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.2;
+    background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .subtitle { color: var(--txt-2); font-size: 13px; margin: 5px 0 22px; }
+  .subtitle .mono { font-family: var(--mono); color: var(--cyan); font-size: 12px; }
+
+  .card {
+    background: var(--glass);
+    border: 1px solid var(--stroke);
+    border-radius: 16px;
+    padding: 18px 20px;
+    margin-bottom: 16px;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px rgba(0,0,0,0.35);
+  }
+  .card h2 {
+    font-size: 14px; font-weight: 600; margin: 0 0 12px; padding-bottom: 10px;
+    border-bottom: 1px solid var(--stroke);
+    display: flex; align-items: center; gap: 9px;
+  }
+  .card h2::before { content: ''; width: 6px; height: 6px; border-radius: 2px; background: var(--grad); box-shadow: 0 0 10px rgba(99,102,241,0.9); }
+
+  label { font-size: 12px; color: var(--txt-2); display: block; margin: 12px 0 5px; letter-spacing: 0.02em; }
+  textarea, input[type="text"] {
+    width: 100%; border: 1px solid var(--stroke-strong); border-radius: 10px;
+    padding: 10px 12px; font-size: 13.5px; font-family: inherit;
+    background: rgba(0,0,0,0.28); color: var(--txt);
+    transition: border-color .15s, box-shadow .15s;
+  }
+  textarea:focus, input[type="text"]:focus {
+    outline: none; border-color: var(--indigo);
+    box-shadow: 0 0 0 3px rgba(99,102,241,0.18);
+  }
+  textarea { min-height: 96px; resize: vertical; }
+  .hint { color: var(--txt-3); font-size: 12px; margin-top: 5px; }
+  .hint .mono { font-family: var(--mono); color: var(--txt-2); }
+
+  .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+  button {
+    border: 1px solid var(--stroke-strong); background: rgba(255,255,255,0.04);
+    color: var(--txt); border-radius: 10px; padding: 8px 15px; font-size: 13px; cursor: pointer;
+    transition: all .15s;
+  }
+  button:hover { background: rgba(255,255,255,0.08); }
+  button.primary {
+    border: none; background: var(--grad); color: #04121a; font-weight: 600;
+    box-shadow: 0 6px 20px rgba(99,102,241,0.4);
+  }
+  button.primary:hover { filter: brightness(1.08); box-shadow: 0 6px 26px rgba(99,102,241,0.55); }
+  button:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  .paper-list { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
+  .paper-item {
+    display: flex; align-items: center; gap: 10px;
+    border: 1px solid var(--stroke); border-radius: 10px;
+    padding: 10px 12px; font-size: 13px;
+    background: rgba(255,255,255,0.02);
+  }
+  .paper-item .ptitle { font-weight: 600; }
+  .paper-item .pmeta { color: var(--txt-3); font-size: 12px; font-family: var(--mono); margin-left: 6px; }
+  .paper-item .remove { margin-left: auto; background: none; border: none; color: var(--err); cursor: pointer; font-size: 15px; padding: 2px 7px; border-radius: 6px; }
+  .paper-item .remove:hover { background: rgba(248,113,113,0.14); }
+
+  .toolbar { display: flex; gap: 10px; margin: 14px 0; flex-wrap: wrap; }
+
+  #results { margin-top: 8px; }
+  .section-title { font-size: 14px; margin: 24px 0 12px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .section-title::before { content: ''; width: 14px; height: 2px; border-radius: 2px; background: var(--grad); }
+
+  .gap-group { margin-bottom: 18px; }
+  .gap-group h3 { font-size: 12.5px; margin: 0 0 8px; font-weight: 600; color: var(--cyan); letter-spacing: 0.03em; }
+  .gap-group h3 .n { font-family: var(--mono); color: var(--txt-3); font-weight: 400; margin-left: 6px; }
+  .gap-item {
+    border: 1px solid var(--stroke); border-left: 3px solid var(--indigo);
+    padding: 10px 13px; margin-bottom: 8px; font-size: 13.5px;
+    background: rgba(255,255,255,0.02); border-radius: 0 10px 10px 0;
+  }
+  .gap-item .src { color: var(--txt-3); font-size: 12px; margin-top: 5px; font-family: var(--mono); }
+  mark { background: var(--mark-bg); color: var(--mark-txt); padding: 0 3px; border-radius: 4px; box-shadow: 0 0 0 1px rgba(34,211,238,0.18); }
+
+  .topic-item {
+    border: 1px solid var(--stroke); border-radius: 14px; padding: 15px 17px; margin-bottom: 12px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.045), rgba(255,255,255,0.015));
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  }
+  .topic-item h4 { margin: 0 0 10px; font-size: 14.5px; font-weight: 600; }
+  .topic-item ul { margin: 6px 0; padding-left: 20px; font-size: 13px; color: var(--txt-2); }
+  .topic-item li { margin: 3px 0; }
+  .pros li::marker { color: var(--ok); }
+  .cons li::marker { color: var(--err); }
+  .scores { display: flex; gap: 16px; flex-wrap: wrap; margin: 10px 0; }
+  .score { font-size: 12px; color: var(--txt-2); font-family: var(--mono); }
+  .score b { font-size: 14px; color: var(--txt); }
+  .bar { display: inline-block; width: 64px; height: 6px; background: rgba(255,255,255,0.08); border-radius: 4px; overflow: hidden; vertical-align: middle; margin-left: 7px; }
+  .bar i { display: block; height: 100%; background: var(--grad); border-radius: 4px; }
+  .advice { font-size: 13px; color: var(--txt-2); border-left: 2px solid var(--stroke-strong); padding-left: 11px; margin: 9px 0; }
+  .advice b { color: var(--txt); }
+  .evidence { margin-top: 9px; font-size: 12px; color: var(--txt-2); background: rgba(0,0,0,0.22); border: 1px solid var(--stroke); padding: 7px 9px; border-radius: 9px; }
+  .evidence b { color: var(--mark-txt); }
+  .empty { color: var(--txt-3); font-size: 13px; padding: 14px 4px; line-height: 1.8; }
+  .empty::before { content: '· '; color: var(--cyan); }
+
+  #toast {
+    position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%) translateY(8px);
+    background: rgba(15,20,32,0.92); color: var(--txt); padding: 9px 18px; border-radius: 10px;
+    border: 1px solid var(--stroke-strong); font-size: 13px;
+    opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s;
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ===== 炫酷增强：动态极光 + 网格 + 星尘 + 光效 ===== */
+  body::before {
+    content:''; position:fixed; inset:-10%; z-index:0; pointer-events:none;
+    background:
+      radial-gradient(38% 38% at 22% 18%, rgba(99,102,241,0.50), transparent 60%),
+      radial-gradient(34% 34% at 78% 12%, rgba(34,211,238,0.42), transparent 60%),
+      radial-gradient(44% 44% at 55% 92%, rgba(192,132,252,0.36), transparent 62%);
+    filter:blur(50px);
+    animation: aurora 18s ease-in-out infinite alternate;
+  }
+  body::after {
+    content:''; position:fixed; inset:0; z-index:0; pointer-events:none;
+    background:
+      linear-gradient(rgba(99,102,241,0.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(99,102,241,0.05) 1px, transparent 1px);
+    background-size:46px 46px;
+    -webkit-mask-image:radial-gradient(ellipse at 50% -10%, #000 0%, transparent 72%);
+    mask-image:radial-gradient(ellipse at 50% -10%, #000 0%, transparent 72%);
+  }
+  #stars { position:fixed; inset:0; z-index:1; pointer-events:none; }
+
+  @keyframes aurora {
+    0%   { transform:translate(-3%, -2%) scale(1) rotate(0deg); }
+    50%  { transform:translate(3%, 3%) scale(1.15) rotate(9deg); }
+    100% { transform:translate(-2%, 2%) scale(1.06) rotate(-7deg); }
+  }
+  @keyframes gradshift { 0%,100%{background-position:0% 50%} 50%{background-position:100% 50%} }
+
+  h1 { background-size:220% 220%; animation: gradshift 7s ease-in-out infinite; }
+
+  .card { position:relative; overflow:hidden; transition:border-color .25s, box-shadow .25s; }
+  .card::before {
+    content:''; position:absolute; top:0; left:0; right:0; height:1px;
+    background:linear-gradient(90deg, transparent, rgba(99,102,241,0.9), rgba(34,211,238,0.9), transparent);
+  }
+  .card:hover { border-color:rgba(139,92,246,0.5); box-shadow:0 0 0 1px rgba(139,92,246,0.22), 0 20px 52px rgba(0,0,0,0.5), 0 0 36px rgba(99,102,241,0.24); }
+
+  button.primary { position:relative; overflow:hidden; }
+  button.primary::after {
+    content:''; position:absolute; top:0; left:-80%; width:55%; height:100%;
+    background:linear-gradient(100deg, transparent, rgba(255,255,255,0.55), transparent);
+    transform:skewX(-20deg); transition:left .55s ease;
+  }
+  button.primary:hover::after { left:135%; }
+
+  .gap-group h3 { text-shadow:0 0 14px rgba(34,211,238,0.55); }
+  .score b { text-shadow:0 0 10px rgba(129,140,248,0.6); }
+  mark { box-shadow:0 0 12px rgba(34,211,238,0.4), 0 0 0 1px rgba(34,211,238,0.3); }
+  .topic-item { transition:border-color .25s, box-shadow .25s, transform .2s; }
+  .topic-item:hover { border-color:rgba(34,211,238,0.42); box-shadow:0 0 28px rgba(34,211,238,0.16); transform:translateY(-2px); }
+
+  @media (prefers-reduced-motion: reduce) {
+    body::before, h1 { animation:none !important; }
+    .card, .topic-item, button.primary::after { transition:none !important; }
+  }
+</style>
+<style>
+  /* ===== v0.8 大胆重构：双栏工作台 + 戏剧化英雄区 ===== */
+  .wrap {
+    max-width: 1280px;
+    display: grid;
+    grid-template-columns: 430px 1fr;
+    grid-template-areas:
+      "hero hero"
+      "input results"
+      "tools results";
+    gap: 18px;
+    align-items: start;
+  }
+  .brand { grid-area: hero; }
+  .card { grid-area: input; margin-bottom: 0; }
+  .toolbar { grid-area: tools; margin: 0 0 8px; }
+  #results { grid-area: results; }
+
+  .brand {
+    position: relative; overflow: hidden;
+    padding: 36px 32px 32px;
+    margin-bottom: 2px;
+    border: 1px solid var(--stroke);
+    border-radius: 22px;
+    background:
+      radial-gradient(65% 130% at 85% -10%, rgba(99,102,241,0.28), transparent 60%),
+      radial-gradient(55% 110% at 5% 0%, rgba(34,211,238,0.18), transparent 60%),
+      rgba(255,255,255,0.03);
+    backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    box-shadow: 0 24px 60px rgba(0,0,0,0.4);
+  }
+  .brand::before {
+    content:''; position:absolute; top:-55%; right:-8%; width:430px; height:430px;
+    background: conic-gradient(from 0deg, transparent, rgba(34,211,238,0.55), rgba(139,92,246,0.55), transparent 62%);
+    filter: blur(58px); border-radius: 50%;
+    animation: spin 14s linear infinite;
+    pointer-events: none;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .brand .logo { position: relative; width: 56px; height: 56px; font-size: 26px; border-radius: 17px; }
+  .hero-text { position: relative; }
+  .hero-badge {
+    display: inline-block; font-family: var(--mono); font-size: 12px; letter-spacing: 0.06em;
+    color: var(--cyan); border: 1px solid rgba(34,211,238,0.35); border-radius: 999px;
+    padding: 4px 12px; margin-bottom: 10px;
+    background: rgba(34,211,238,0.08);
+    text-shadow: 0 0 12px rgba(34,211,238,0.6);
+  }
+  .brand h1 { font-size: 42px; letter-spacing: -0.02em; }
+  .brand .subtitle { font-size: 15px; margin-top: 8px; max-width: 560px; }
+
+  .card {
+    border-radius: 18px;
+    border: 1px solid transparent;
+    background:
+      linear-gradient(rgba(13,18,31,0.9), rgba(13,18,31,0.9)) padding-box,
+      linear-gradient(140deg, rgba(99,102,241,0.65), rgba(34,211,238,0.45), rgba(192,132,252,0.55)) border-box;
+  }
+  .card:hover { border-color: transparent; }
+  .card h2 { font-size: 15px; }
+
+  .section-title { font-size: 17px; margin: 26px 0 14px; }
+  button { padding: 9px 17px; font-size: 13.5px; }
+  button.primary { padding: 11px 22px; font-size: 14px; border-radius: 12px; }
+  textarea, input[type="text"] { font-size: 14px; padding: 12px 14px; border-radius: 12px; }
+  .gap-item { border-radius: 0 12px 12px 0; }
+  .topic-item { border-radius: 16px; }
+
+  @media (max-width: 900px) {
+    .wrap { grid-template-columns: 1fr; grid-template-areas: "hero" "input" "tools" "results"; }
+    .brand h1 { font-size: 30px; }
+  }
+</style>
+<style>
+  /* ===== v0.9 Impeccable 风格：校样纸 · 红笔圈注（押注单一概念，去 slop） ===== */
+  :root{
+    --paper:#F5F1E8;
+    --sheet:#FCFAF4;
+    --ink:#1B1712;
+    --ink-2:#5F584C;
+    --ink-3:#8A8274;
+    --hair:#DDD5C3;
+    --red:#C63A2E;
+    --red-deep:#9E2A20;
+    --red-soft:#F6E4DF;
+    --serif:"Songti SC","STSong","SimSun",Georgia,serif;
+    --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;
+    --mono:ui-monospace,"SF Mono","Cascadia Code",Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{min-height:100%}
+  body{
+    margin:0;font-family:var(--sans);color:var(--ink);line-height:1.65;font-size:15px;
+    background:
+      linear-gradient(rgba(198,58,46,0.035) 1px, transparent 1px) 0 0/100% 26px,
+      var(--paper);
+  }
+  ::selection{background:var(--red-soft)}
+  /* 关闭旧的极光 / 网格 / 星尘 / 旋转光晕 / 光扫 */
+  body::before, body::after, #stars{display:none !important}
+  button.primary::after, .card::before, .section-title::before, .card h2::before{display:none !important}
+
+  .wrap{
+    max-width:1240px;margin:0 auto;padding:30px 26px 72px;
+    display:grid;grid-template-columns:440px 1fr;
+    grid-template-areas:"hero hero" "input results" "tools results";
+    gap:22px;align-items:start;
+  }
+  .brand{grid-area:hero}.card{grid-area:input;margin-bottom:0}.toolbar{grid-area:tools;margin:0}#results{grid-area:results}
+
+  /* 英雄：标题页，红笔圈出「空白」*/
+  .brand{
+    position:relative;background:var(--sheet);
+    border:1px solid var(--hair);border-top:4px solid var(--ink);
+    padding:34px 36px 30px;
+    backdrop-filter:none;-webkit-backdrop-filter:none;
+    box-shadow:0 1px 0 rgba(0,0,0,0.04),0 12px 32px rgba(60,48,30,0.08);
+  }
+  .brand::before{
+    content:'';position:absolute;top:16px;right:20px;width:70px;height:70px;
+    border:2px solid var(--red);border-radius:50%;opacity:.55;
+    transform:rotate(-9deg);background:none;filter:none;animation:none;
+  }
+  .brand::after{
+    content:'圈出你的空白';position:absolute;top:42px;right:44px;
+    font-family:var(--serif);font-style:italic;color:var(--red);font-size:13px;
+    transform:rotate(4deg);
+  }
+  .logo{
+    position:relative;width:46px;height:46px;border-radius:4px;flex:none;
+    background:var(--red);color:#fff;display:grid;place-items:center;
+    font-weight:700;font-size:22px;font-family:var(--serif);box-shadow:none;
+  }
+  .hero-text{position:relative}
+  .hero-badge{
+    display:inline-block;font-family:var(--mono);font-size:11px;letter-spacing:.08em;
+    color:var(--red);border:1px solid var(--red);border-radius:2px;
+    padding:3px 10px;margin-bottom:10px;background:transparent;text-shadow:none;
+  }
+  h1{
+    margin:0;font-size:38px;font-weight:700;letter-spacing:-0.01em;line-height:1.15;
+    color:var(--ink);background:none;background-size:auto;
+    -webkit-background-clip:initial;background-clip:initial;-webkit-text-fill-color:currentColor;
+    animation:none;
+  }
+  .subtitle{color:var(--ink-2);font-size:14px;margin:8px 0 0;max-width:600px}
+  .subtitle .mono{font-family:var(--mono);color:var(--ink-3)}
+
+  /* 卡片：纸张 */
+  .card{
+    background:var(--sheet);border:1px solid var(--hair);border-radius:6px;
+    padding:20px 22px;backdrop-filter:none;-webkit-backdrop-filter:none;
+    box-shadow:0 1px 0 rgba(0,0,0,0.04);
+  }
+  .card:hover{border-color:var(--ink-3);box-shadow:0 6px 18px rgba(60,48,30,0.10)}
+  .card h2{font-size:14px;font-weight:700;border-bottom:1px solid var(--hair);color:var(--ink);padding-bottom:10px;margin-bottom:14px;letter-spacing:.01em}
+  label{font-size:12px;color:var(--ink-2);letter-spacing:.02em}
+  textarea,input[type="text"]{
+    background:#fff;border:1px solid var(--hair);border-radius:4px;
+    color:var(--ink);font-size:13.5px;padding:10px 12px;font-family:var(--serif);
+  }
+  textarea:focus,input[type="text"]:focus{border-color:var(--red);box-shadow:0 0 0 2px var(--red-soft);outline:none}
+  .hint{color:var(--ink-3);font-size:12px}
+
+  button{
+    background:var(--sheet);border:1px solid var(--ink);border-radius:4px;
+    color:var(--ink);font-weight:600;font-size:13px;padding:9px 16px;cursor:pointer;
+  }
+  button:hover{background:var(--ink);color:var(--paper)}
+  button.primary{background:var(--red);border-color:var(--red);color:#fff}
+  button.primary:hover{background:var(--red-deep);color:#fff;filter:none;box-shadow:none}
+  button:disabled{opacity:.4;cursor:not-allowed;background:var(--sheet);color:var(--ink-3);border-color:var(--hair)}
+
+  /* 论文列表 */
+  .paper-list{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+  .paper-item{background:#fff;border:1px solid var(--hair);border-radius:4px;padding:10px 12px;font-size:13px}
+  .paper-item .pmeta{font-family:var(--mono);color:var(--ink-3);font-size:11px}
+  .paper-item .remove{color:var(--red)}
+  .paper-item .remove:hover{background:var(--red-soft)}
+
+  /* 结果：红笔圈注 */
+  .section-title{font-size:16px;font-weight:700;color:var(--ink);margin:26px 0 14px;padding-left:12px;border-left:3px solid var(--red)}
+  .gap-group h3{font-family:var(--mono);font-size:12px;color:var(--red);letter-spacing:.04em;text-shadow:none}
+  .gap-item{
+    background:#fff;border:1px solid var(--hair);border-left:3px solid var(--red);
+    border-radius:0 4px 4px 0;padding:12px 14px;font-family:var(--serif);font-size:14px;
+  }
+  .gap-item .src{font-family:var(--mono);color:var(--ink-3);font-size:11px;margin-top:6px}
+  mark{
+    background:transparent;color:var(--red);padding:0 2px;border-radius:0;
+    box-shadow:inset 0 -3px 0 var(--red-soft);
+    text-decoration:underline;text-decoration-color:var(--red);text-decoration-thickness:2px;text-underline-offset:3px;
+  }
+  .topic-item{background:var(--sheet);border:1px solid var(--hair);border-radius:6px;padding:16px 18px;margin-bottom:14px;backdrop-filter:none;-webkit-backdrop-filter:none}
+  .topic-item:hover{border-color:var(--ink-3);box-shadow:0 6px 18px rgba(60,48,30,0.10);transform:none}
+  .topic-item h4{font-size:15px;font-weight:700;color:var(--ink)}
+  .pros li::marker{color:var(--red)}
+  .cons li::marker{color:var(--ink-3)}
+  .scores .score{font-family:var(--mono);color:var(--ink-2)}
+  .score b{color:var(--ink);text-shadow:none}
+  .bar{background:rgba(0,0,0,0.08)}
+  .bar i{background:var(--red)}
+  .advice{border-left:2px solid var(--hair);color:var(--ink-2)}
+  .advice b{color:var(--ink)}
+  .evidence{background:#fff;border:1px dashed var(--hair);color:var(--ink-2);font-family:var(--serif)}
+  .evidence b{color:var(--red)}
+  .empty{color:var(--ink-3)}
+  .empty::before{display:none}
+  #toast{background:var(--ink);color:var(--paper);border:1px solid var(--ink);backdrop-filter:none;-webkit-backdrop-filter:none}
+
+  @media (max-width:900px){
+    .wrap{grid-template-columns:1fr;grid-template-areas:"hero" "input" "tools" "results"}
+    h1{font-size:28px}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .brand::before{transform:rotate(0)}
+  }
+</style>
+<style>
+  /* ===== v0.10 右侧结果区空状态（校样纸·红笔圈注 风格） ===== */
+  #emptyState{
+    grid-area:results;
+    background:var(--sheet);
+    border:1px solid var(--hair);
+    border-radius:6px;
+    padding:24px 26px;
+    box-shadow:0 1px 0 rgba(0,0,0,0.04);
+    display:flex;flex-direction:column;gap:20px;
+  }
+  .es-head{display:flex;align-items:baseline;gap:12px;border-bottom:1px solid var(--hair);padding-bottom:12px;flex-wrap:wrap}
+  .es-stamp{font-family:var(--serif);font-weight:700;font-size:16px;color:var(--ink)}
+  .es-note{font-size:12px;color:var(--ink-3);font-family:var(--mono)}
+  .es-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+  .es-steps li{display:flex;align-items:baseline;gap:12px;padding:9px 0;border-bottom:1px dashed var(--hair)}
+  .es-steps li:last-child{border-bottom:none}
+  .es-steps b{
+    flex:none;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--red);
+    color:var(--red);font-family:var(--mono);font-size:12px;display:grid;place-items:center;
+  }
+  .es-steps span{font-weight:700;font-size:14px;color:var(--ink)}
+  .es-steps em{font-style:normal;font-size:12px;color:var(--ink-3);font-family:var(--mono)}
+  .es-sample{
+    background:#fff;border:1px solid var(--hair);border-left:3px solid var(--red);
+    border-radius:0 4px 4px 0;padding:14px 16px;
+  }
+  .es-sample-label{font-family:var(--mono);font-size:11px;color:var(--red);letter-spacing:.04em;margin-bottom:6px}
+  .es-sample p{font-family:var(--serif);font-size:14px;color:var(--ink);margin:0;line-height:1.9}
+  .es-sample-src{font-family:var(--mono);font-size:11px;color:var(--ink-3);margin-top:8px}
+  .es-arrow{font-family:var(--serif);font-style:italic;color:var(--red);font-size:13px;text-align:right}
+</style>
+</head>
+<body>
+<canvas id="stars" aria-hidden="true"></canvas>
+<div class="wrap">
+  <div class="brand">
+    <div class="logo">选</div>
+    <div class="hero-text">
+      <div class="hero-badge">AI 文献缺口引擎 · 输入文献 → 缺口 → 选题</div>
+      <h1>选题台 GapFinder</h1>
+      <p class="subtitle">从一批文献里挖出「你没想到的缺口」，给出带证据的题目建议 <span class="mono">· 纯前端 · PDF/压缩包解析需联网</span></p>
+    </div>
+  </div>
+
+  <!-- 输入区 -->
+  <div class="card">
+    <h2>1. 输入文献</h2>
+
+    <label for="bulk">粘贴多篇文献正文（每篇以「# 标题」或「标题：」一行开头，其后为正文）</label>
+    <textarea id="bulk" rows="6" placeholder="# 基于深度学习的图像分类研究&#10;本文提出了一种方法……该方法仅在仿真环境验证，缺乏真实数据。&#10;&#10;面向低时延通信的调度算法&#10;现有算法未考虑丢包场景，且假设信道稳定。"></textarea>
+    <div class="hint">支持多篇；也可用下方「单篇输入」逐篇添加，或上传 .txt/.md/.pdf 文件。</div>
+
+    <div class="row">
+      <button id="btnParse" class="primary">从粘贴内容解析并添加</button>
+      <button id="btnClear">清空全部文献</button>
+    </div>
+
+    <hr style="border:none;border-top:1px solid #eee;margin:14px 0;">
+
+    <label for="paperTitle">单篇输入：标题</label>
+    <input type="text" id="paperTitle" placeholder="文献标题">
+    <label for="paperText">单篇输入：正文 / 摘要</label>
+    <textarea id="paperText" rows="4" placeholder="粘贴该篇的正文或摘要……"></textarea>
+    <div class="row">
+      <button id="btnAddOne">添加这一篇</button>
+      <button id="btnUpload">上传 .txt / .md / .pdf / .zip 文件</button>
+      <input type="file" id="fileInput" accept=".txt,.md,.pdf,.zip,text/plain,text/markdown,application/pdf,application/zip" style="display:none;">
+    </div>
+    <div class="hint">PDF 会自动提取文字（扫描版 PDF 需先 OCR 转文字）；.zip 会解压并解析其中的 PDF。两者均依赖在线组件。</div>
+
+    <div class="paper-list" id="paperList"></div>
+  </div>
+
+  <!-- 分析按钮 -->
+  <div class="toolbar">
+    <button id="btnAnalyze" class="primary">分析文献</button>
+    <button id="btnCopy">复制结果</button>
+    <button id="btnDownload">下载 .md</button>
+  </div>
+
+  <!-- 结果区空状态（分析前占位） -->
+  <div class="empty-state" id="emptyState">
+    <div class="es-head">
+      <span class="es-stamp">结果工作区</span>
+      <span class="es-note">分析后，缺口与选题会像批注一样落在这里</span>
+    </div>
+
+    <ol class="es-steps">
+      <li><b>1</b><span>输入文献</span><em>粘贴 / 上传 PDF / 压缩包</em></li>
+      <li><b>2</b><span>抽取证据</span><em>定位「局限·不足·未来工作」句</em></li>
+      <li><b>3</b><span>找到缺口</span><em>按七类归类，红笔圈出</em></li>
+      <li><b>4</b><span>题目建议</span><em>每个缺口 → 1 个带证据选题</em></li>
+    </ol>
+
+    <div class="es-sample">
+      <div class="es-sample-label">示例 · 方法缺口</div>
+      <p>该方法<mark>仅在仿真环境验证</mark>，缺乏真实数据支撑。</p>
+      <div class="es-sample-src">出处：《复杂环境下无人机自主避障技术研究》 · 第 3 句</div>
+    </div>
+
+    <div class="es-arrow">← 在左侧添加文献，点「分析文献」</div>
+  </div>
+
+  <!-- 结果工作区 -->
+  <div id="results" style="display:none;">
+    <div class="section-title">研究缺口清单（按七类分组）</div>
+    <div id="gaps"></div>
+    <div class="section-title">题目建议（带证据）</div>
+    <div id="topics"></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="pipeline.js"></script>
+<script>
+/* ============ 依赖 window.Pipeline（来自 pipeline.js）============ */
+var Pipeline = window.Pipeline;
+
+/* ============ 全局状态：已添加的论文列表 ============ */
+var papers = [];          // [{ title, text }]
+var lastResult = null;    // runPipeline 的输出
+
+/* ============ DOM 引用 ============ */
+var $bulk = document.getElementById('bulk');
+var $paperTitle = document.getElementById('paperTitle');
+var $paperText = document.getElementById('paperText');
+var $fileInput = document.getElementById('fileInput');
+var $paperList = document.getElementById('paperList');
+var $results = document.getElementById('results');
+var $emptyState = document.getElementById('emptyState');
+var $gaps = document.getElementById('gaps');
+var $topics = document.getElementById('topics');
+
+/* ============ 高亮关键词集合（来自 Pipeline 暴露的关键词表）============ */
+var HIGHLIGHT_KWS = [];
+(function buildHighlightKeywords() {
+  var set = {};
+  (Pipeline.EVIDENCE_KEYWORDS || []).forEach(function (k) { set[k] = true; });
+  (Pipeline.GAP_CATEGORIES || []).forEach(function (cat) {
+    cat.keywords.forEach(function (k) { set[k] = true; });
+  });
+  HIGHLIGHT_KWS = Object.keys(set).sort(function (a, b) { return b.length - a.length; });
+})();
+
+function escapeHtml(s) {
+  return String(s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+function escapeReg(s) {
+  return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+// 高亮句子中的命中关键词：英文词按词边界匹配，中文按子串替换
+function highlight(text) {
+  var s = escapeHtml(text);
+  HIGHLIGHT_KWS.forEach(function (kw) {
+    if (/^[A-Za-z]/.test(kw)) {
+      var suffix = (kw === 'assum') ? '\\w*' : '';
+      s = s.replace(new RegExp('\\b' + escapeReg(kw) + suffix, 'gi'), function (m) {
+        return '<mark>' + m + '</mark>';
+      });
+    } else {
+      s = s.split(kw).join('<mark>' + kw + '</mark>');
+    }
+  });
+  return s;
+}
+
+/* ============ 论文管理 ============ */
+function addPaper(title, text) {
+  var t = (title || '').trim();
+  var body = (text || '').trim();
+  if (!body && !t) return false;
+  if (!t) t = body.replace(/\s+/g, ' ').slice(0, 20);
+  papers.push({ title: t, text: body });
+  renderPaperList();
+  return true;
+}
+
+function renderPaperList() {
+  $paperList.innerHTML = '';
+  if (papers.length === 0) {
+    $paperList.innerHTML = '<div class="hint">尚未添加文献。</div>';
+    return;
+  }
+  papers.forEach(function (p, i) {
+    var div = document.createElement('div');
+    div.className = 'paper-item';
+    var cnt = (Pipeline.splitSentences(p.text).length);
+    div.innerHTML = '<span class="ptitle">' + escapeHtml(p.title) + '</span>' +
+      '<span class="pmeta">' + cnt + ' 句</span>' +
+      '<button class="remove" data-i="' + i + '" title="移除">×</button>';
+    $paperList.appendChild(div);
+  });
+  $paperList.querySelectorAll('.remove').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      papers.splice(parseInt(btn.getAttribute('data-i'), 10), 1);
+      renderPaperList();
+    });
+  });
+}
+
+// 解析粘贴区：以「# 标题」或短「标题：」行为分篇，其余为正文
+function parsePapers(text) {
+  var lines = String(text || '').split(/\r?\n/);
+  var parsed = [];
+  var current = null;
+  lines.forEach(function (line) {
+    var t = line.trim();
+    if (!t) return;
+    var titleMatch = t.match(/^#\s*(.+)$/);
+    if (!titleMatch) {
+      var m = t.match(/^(.{1,60})[：:]\s*$/);
+      if (m && !/[。！？!?;；，,]$/.test(m[1])) titleMatch = [t, m[1]];
+    }
+    if (titleMatch) {
+      if (current) parsed.push(current);
+      current = { title: titleMatch[1].trim(), text: '' };
+    } else {
+      if (!current) current = { title: '', text: '' };
+      current.text += (current.text ? '\n' : '') + line;
+    }
+  });
+  if (current) parsed.push(current);
+  parsed.forEach(function (p, i) {
+    if (!p.title) p.title = p.text ? p.text.replace(/\s+/g, ' ').trim().slice(0, 20) : ('文献 ' + (i + 1));
+  });
+  return parsed;
+}
+
+function showToast(msg) {
+  var el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(function () { el.classList.remove('show'); }, 1600);
+}
+
+/* ============ PDF / 压缩包 解析（在线组件 pdf.js + JSZip） ============ */
+if (window.pdfjsLib) {
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+}
+
+// 从 PDF 的 ArrayBuffer 提取全文；组件未加载（离线）或失败返回 null
+function pdfToText(arrayBuffer) {
+  if (!window.pdfjsLib) {
+    showToast('PDF 解析组件未加载（需联网）。可改为粘贴文本或上传 .txt/.md');
+    return Promise.resolve(null);
+  }
+  return pdfjsLib.getDocument({ data: arrayBuffer }).promise.then(function (pdf) {
+    var pagePromises = [];
+    for (var i = 1; i <= pdf.numPages; i++) {
+      (function (n) {
+        pagePromises.push(pdf.getPage(n).then(function (page) { return page.getTextContent(); }));
+      })(i);
+    }
+    return Promise.all(pagePromises);
+  }).then(function (pages) {
+    var out = [];
+    pages.forEach(function (tc) {
+      var line = '';
+      tc.items.forEach(function (it) {
+        if (typeof it.str === 'string' && it.str) line += it.str + (it.hasEOL ? '\n' : ' ');
+      });
+      out.push(line);
+    });
+    return out.join('\n');
+  }).catch(function (e) {
+    showToast('PDF 解析失败：' + (e && e.message ? e.message : '未知错误'));
+    return null;
+  });
+}
+
+// 从 PDF 文本推导标题：优先文件名，若提取首行是短标题则用首行
+function titleFromPdf(filename, text) {
+  var t = filename.replace(/\.pdf$/i, '').replace(/^.*[\\/]/, '');
+  var firstLine = (text.split(/\r?\n/).filter(function (l) { return l.trim(); })[0] || '').trim();
+  if (firstLine && firstLine.length <= 80) t = firstLine;
+  return t;
+}
+
+// 单个 PDF 文件：读取 ArrayBuffer 后走 pdfToText
+function parsePdfFile(file) {
+  return file.arrayBuffer().then(function (buf) { return pdfToText(buf); });
+}
+
+// 压缩包：用 JSZip 解压，逐个解析其中的 PDF
+function parseZip(file) {
+  if (!window.JSZip) {
+    showToast('压缩包解析组件未加载（需联网）。请逐个上传 PDF，或粘贴文本');
+    return Promise.resolve();
+  }
+  return file.arrayBuffer().then(function (buf) {
+    return JSZip.loadAsync(buf);
+  }).then(function (zip) {
+    var pdfEntries = [];
+    zip.forEach(function (relativePath, entry) {
+      if (!entry.dir && /\.pdf$/i.test(relativePath)) pdfEntries.push({ path: relativePath, entry: entry });
+    });
+    if (pdfEntries.length === 0) { showToast('压缩包内没有 PDF 文件'); return; }
+    var chain = Promise.resolve();
+    var ok = 0, fail = 0;
+    pdfEntries.forEach(function (p) {
+      chain = chain.then(function () {
+        return p.entry.async('arraybuffer').then(function (ab) {
+          return pdfToText(ab);
+        }).then(function (text) {
+          if (text && text.trim()) { addPaper(titleFromPdf(p.path, text), text); ok++; }
+          else fail++;
+        });
+      });
+    });
+    return chain.then(function () {
+      showToast('压缩包解析完成：成功 ' + ok + ' 篇' + (fail ? '，失败 ' + fail + ' 篇' : ''));
+    });
+  }).catch(function (e) {
+    showToast('压缩包解析失败：' + (e && e.message ? e.message : '未知错误'));
+  });
+}
+
+/* ============ 按钮事件 ============ */
+document.getElementById('btnParse').addEventListener('click', function () {
+  var ps = parsePapers($bulk.value);
+  if (ps.length === 0) { showToast('粘贴区没有可解析的内容'); return; }
+  ps.forEach(function (p) { papers.push(p); });
+  renderPaperList();
+  showToast('已添加 ' + ps.length + ' 篇文献');
+});
+
+document.getElementById('btnAddOne').addEventListener('click', function () {
+  var ok = addPaper($paperTitle.value, $paperText.value);
+  if (!ok) { showToast('标题或正文至少填一项'); return; }
+  $paperTitle.value = ''; $paperText.value = '';
+  showToast('已添加这一篇');
+});
+
+document.getElementById('btnClear').addEventListener('click', function () {
+  papers = []; lastResult = null;
+  renderPaperList();
+  $results.style.display = 'none';
+  $emptyState.style.display = 'flex';
+  showToast('已清空全部文献');
+});
+
+document.getElementById('btnUpload').addEventListener('click', function () {
+  $fileInput.value = '';
+  $fileInput.click();
+});
+
+$fileInput.addEventListener('change', function () {
+  var file = $fileInput.files && $fileInput.files[0];
+  if (!file) return;
+  var isPdf = /\.pdf$/i.test(file.name) || file.type === 'application/pdf';
+  if (isPdf) {
+    parsePdfFile(file).then(function (text) {
+      if (!text || !text.trim()) { showToast('未能从该 PDF 提取文字（可能是扫描版，需先 OCR）'); return; }
+      addPaper(titleFromPdf(file.name, text), text);
+      showToast('已解析 PDF ' + file.name + '（' + Pipeline.splitSentences(text).length + ' 句）');
+    });
+    return;
+  }
+  var isZip = /\.zip$/i.test(file.name) || file.type === 'application/zip';
+  if (isZip) {
+    showToast('正在解压压缩包并解析其中的 PDF…');
+    parseZip(file);
+    return;
+  }
+  if (!/\.(txt|md|markdown)$/i.test(file.name) && !/^text\//.test(file.type)) {
+    showToast('仅支持 .txt / .md / .pdf / .zip 文件');
+    return;
+  }
+  var reader = new FileReader();
+  reader.onload = function () {
+    var content = String(reader.result || '');
+    $bulk.value = content;
+    addPaper(file.name, content);
+    showToast('已读取 ' + file.name);
+  };
+  reader.onerror = function () { showToast('文件读取失败'); };
+  reader.readAsText(file);
+});
+
+document.getElementById('btnAnalyze').addEventListener('click', function () {
+  if (papers.length === 0) { showToast('请先添加至少一篇文献'); return; }
+  lastResult = Pipeline.runPipeline(papers);
+  renderResults(lastResult);
+  $results.style.display = 'block';
+  $emptyState.style.display = 'none';
+  showToast('分析完成：识别 ' + (lastResult.totalEvidence || lastResult.gaps.length) + ' 条证据，收敛为 ' + lastResult.gaps.length + ' 条缺口、' + lastResult.topics.length + ' 个选题');
+});
+
+/* ============ 结果渲染 ============ */
+function groupGaps(gaps) {
+  var order = (Pipeline.GAP_CATEGORIES || []).map(function (c) { return c.name; });
+  var map = {};
+  gaps.forEach(function (g) {
+    (map[g.category] = map[g.category] || []).push(g);
+  });
+  return order.map(function (name) {
+    return { category: name, items: map[name] || [] };
+  }).filter(function (g) { return g.items.length > 0; });
+}
+
+function renderResults(result) {
+  // 缺口清单
+  var groups = groupGaps(result.gaps);
+  if (groups.length === 0) {
+    $gaps.innerHTML = '<div class="empty">没有从这些文献里识别出明确的局限表述。常见原因：①正文/摘要太短，没写到「局限、不足、未来工作」；②是扫描版 PDF（提取不到文字）；③纯英文但没出现常见局限词。建议换成更完整的正文，或找摘要里「局限 / limitations / future work」这类段落。</div>';
+  } else {
+    $gaps.innerHTML = '';
+    groups.forEach(function (g) {
+      var sec = document.createElement('div');
+      sec.className = 'gap-group';
+      var h = document.createElement('h3');
+      h.textContent = g.category + '（' + g.items.length + '）';
+      sec.appendChild(h);
+      g.items.forEach(function (item) {
+        var d = document.createElement('div');
+        d.className = 'gap-item';
+        d.innerHTML = highlight(item.sentence) +
+          '<div class="src">出处：《' + escapeHtml(item.paperTitle) + '》 · 第 ' + (item.index + 1) + ' 句</div>';
+        sec.appendChild(d);
+      });
+      $gaps.appendChild(sec);
+    });
+  }
+
+  // 题目建议
+  if (!result.topics || result.topics.length === 0) {
+    $topics.innerHTML = '<div class="empty">暂无题目建议。</div>';
+  } else {
+    $topics.innerHTML = '';
+    result.topics.forEach(function (t) {
+      var d = document.createElement('div');
+      d.className = 'topic-item';
+      var pros = t.pros.map(function (x) { return '<li>' + escapeHtml(x) + '</li>'; }).join('');
+      var cons = t.cons.map(function (x) { return '<li>' + escapeHtml(x) + '</li>'; }).join('');
+      var scores = ['创新', '可行', '难度'].map(function (k) {
+        var v = t.scores[k];
+        return '<span class="score"><b>' + k + ' ' + v + '</b>' +
+          '<span class="bar"><i style="width:' + (v * 10) + '%"></i></span></span>';
+      }).join('');
+      d.innerHTML =
+        '<h4>' + escapeHtml(t.title) + '</h4>' +
+        '<div class="scores">' + scores + '</div>' +
+        '<div>优点</div><ul class="pros">' + pros + '</ul>' +
+        '<div>缺点</div><ul class="cons">' + cons + '</ul>' +
+        '<div class="advice"><b>写作建议：</b>' + escapeHtml(t.advice) + '</div>' +
+        '<div class="evidence">证据：《' + escapeHtml(t.evidence.paperTitle) + '》 → “' + highlight(t.evidence.sentence) + '”</div>';
+      $topics.appendChild(d);
+    });
+  }
+}
+
+/* ============ 导出 ============ */
+function buildMarkdown(result) {
+  var L = [];
+  L.push('# 文献缺口与题目建议分析报告');
+  L.push('');
+  L.push('> 由「输入文献 → 抽取证据 → 找到缺口 → 带证据的题目建议」流水线生成');
+  L.push('');
+  L.push('## 一、研究缺口清单');
+  L.push('');
+  var groups = groupGaps(result.gaps);
+  if (groups.length === 0) {
+    L.push('未发现明显的证据句。');
+  } else {
+    groups.forEach(function (g) {
+      L.push('### ' + g.category + '（' + g.items.length + '）');
+      L.push('');
+      g.items.forEach(function (item) {
+        L.push('- **[' + g.category + ']** ' + item.sentence + ' — 出处：《' + item.paperTitle + '》');
+      });
+      L.push('');
+    });
+  }
+  L.push('## 二、题目建议');
+  L.push('');
+  result.topics.forEach(function (t, i) {
+    L.push('### ' + (i + 1) + '. ' + t.title);
+    L.push('- 优点：' + t.pros.join('；'));
+    L.push('- 缺点：' + t.cons.join('；'));
+    L.push('- 评分：创新 ' + t.scores['创新'] + ' / 可行 ' + t.scores['可行'] + ' / 难度 ' + t.scores['难度']);
+    L.push('- 写作建议：' + t.advice);
+    L.push('- 证据：《' + t.evidence.paperTitle + '》 → “' + t.evidence.sentence + '”');
+    L.push('');
+  });
+  return L.join('\n');
+}
+
+document.getElementById('btnCopy').addEventListener('click', function () {
+  if (!lastResult) { showToast('请先「分析文献」'); return; }
+  var md = buildMarkdown(lastResult);
+  function done() { showToast('已复制到剪贴板'); }
+  function fail() { showToast('复制失败，请手动选择文本复制'); }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(md).then(done, fail);
+  } else {
+    // 兼容降级
+    var ta = document.createElement('textarea');
+    ta.value = md; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); done(); } catch (e) { fail(); }
+    document.body.removeChild(ta);
+  }
+});
+
+document.getElementById('btnDownload').addEventListener('click', function () {
+  if (!lastResult) { showToast('请先「分析文献」'); return; }
+  var md = buildMarkdown(lastResult);
+  var blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = '文献缺口与题目建议.md';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(function () { URL.revokeObjectURL(url); }, 500);
+  showToast('已下载 .md 文件');
+});
+
+/* 初始渲染论文列表 */
+renderPaperList();
+</script>
+<script>
+/* 星尘粒子背景（尊重 prefers-reduced-motion） */
+(function () {
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var c = document.getElementById('stars'); if (!c) return;
+  var x = c.getContext('2d'); var W = 0, H = 0, pts = [];
+  function resize() { W = c.width = window.innerWidth; H = c.height = window.innerHeight; }
+  resize(); window.addEventListener('resize', resize);
+  for (var i = 0; i < 70; i++) {
+    pts.push({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.3 + 0.3,
+      v: Math.random() * 0.25 + 0.05, a: Math.random() * 0.6 + 0.2 });
+  }
+  function draw() {
+    x.clearRect(0, 0, W, H);
+    for (var i = 0; i < pts.length; i++) {
+      var p = pts[i];
+      p.y -= p.v; if (p.y < 0) { p.y = H; p.x = Math.random() * W; }
+      x.beginPath(); x.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      x.fillStyle = 'rgba(165,180,252,' + p.a + ')'; x.fill();
+    }
+    if (!reduce) requestAnimationFrame(draw);
+  }
+  draw();
+})();
+</script>
+</body>
+</html>

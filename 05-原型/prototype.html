@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>选题台 GapFinder · 交互原型</title>
+<style>
+  :root{
+    --paper:#F5F5F2;
+    --surface:#FFFFFF;
+    --ink:#1C1B1A;
+    --ink-soft:#5C5A57;
+    --ink-faint:#8B8985;
+    --line:#E3E2DE;
+    --accent:#24457A;
+    --accent-soft:#E9EEF6;
+    --highlight:#FFE58A;
+    --warn:#B7791F;
+    --warn-soft:#FBF1DD;
+    --ok:#2E6E4E;
+    --serif:"Songti SC","STSong","SimSun",Georgia,serif;
+    --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;font-family:var(--sans);color:var(--ink);background:var(--paper);
+    font-size:15px;line-height:1.6;
+  }
+  button{font-family:inherit}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+  /* ===== top bar ===== */
+  .topbar{
+    display:flex;align-items:center;gap:20px;height:56px;padding:0 20px;
+    background:var(--surface);border-bottom:1px solid var(--line);
+  }
+  .brand{display:flex;align-items:baseline;gap:8px;font-weight:600}
+  .brand .name{font-size:16px}
+  .brand .sub{font-size:12px;color:var(--ink-faint);font-weight:400}
+  .modes{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .modes button{
+    border:0;background:var(--surface);padding:7px 14px;font-size:13px;cursor:pointer;color:var(--ink-soft);
+  }
+  .modes button + button{border-left:1px solid var(--line)}
+  .modes button.active{background:var(--accent);color:#fff}
+  .spacer{flex:1}
+  .btn{
+    border:1px solid var(--line);background:var(--surface);color:var(--ink);
+    padding:8px 14px;border-radius:8px;font-size:13px;cursor:pointer;
+  }
+  .btn:hover{background:var(--accent-soft)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn.primary:hover{background:#1E3A66}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+  .btn.small{padding:4px 10px;font-size:12px}
+
+  /* ===== layout ===== */
+  .workspace{display:flex;height:calc(100vh - 56px)}
+  .chatpane{
+    width:400px;min-width:320px;display:flex;flex-direction:column;
+    background:var(--surface);border-right:1px solid var(--line);
+  }
+  .resultpane{flex:1;overflow:auto;background:var(--paper);position:relative}
+
+  /* ===== chat ===== */
+  .chatlog{flex:1;overflow:auto;padding:20px}
+  .msg{margin-bottom:18px;max-width:100%}
+  .msg .who{font-size:12px;color:var(--ink-faint);margin-bottom:4px}
+  .msg.ai .who{color:var(--accent)}
+  .bubble{
+    border:1px solid var(--line);border-radius:10px;padding:10px 13px;background:var(--surface);
+    white-space:pre-wrap;
+  }
+  .msg.user{display:flex;justify-content:flex-end}
+  .msg.user .bubble{background:var(--accent-soft);border-color:var(--accent-soft)}
+  .term{border-bottom:1px dashed var(--ink-faint);cursor:help;position:relative}
+  .term:hover::after{
+    content:attr(data-tip);position:absolute;left:0;bottom:130%;width:220px;
+    background:var(--ink);color:#fff;font-size:12px;padding:7px 9px;border-radius:6px;line-height:1.4;z-index:50;
+  }
+  .progress{display:flex;align-items:center;gap:10px;margin-top:8px}
+  .bar{flex:1;height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+  .bar > i{display:block;height:100%;width:40%;background:var(--accent);border-radius:3px;animation:load 1s infinite alternate}
+  @keyframes load{from{width:20%}to{width:80%}}
+  .composer{display:flex;gap:8px;padding:14px;border-top:1px solid var(--line)}
+  .composer input{flex:1;border:1px solid var(--line);border-radius:8px;padding:9px 12px;font-size:14px}
+  .chip{display:inline-block;font-size:12px;color:var(--accent);background:var(--accent-soft);
+    border-radius:6px;padding:3px 8px;margin:2px 4px 0 0;cursor:pointer}
+  .chip:hover{background:#DCE4F0}
+
+  /* ===== result pane ===== */
+  .view{display:none;padding:24px 28px;max-width:860px}
+  .view.active{display:block}
+  .empty{display:none;position:absolute;inset:0;place-items:center;color:var(--ink-faint)}
+  .empty.active{display:grid}
+  .empty .inner{text-align:center;max-width:340px}
+  .empty h3{color:var(--ink);font-weight:600;margin:0 0 8px}
+  h2.title{font-size:18px;font-weight:600;margin:0 0 4px}
+  .desc{color:var(--ink-soft);font-size:13px;margin:0 0 18px}
+
+  /* papers */
+  .paper{display:flex;align-items:flex-start;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
+  .paper input{margin-top:4px}
+  .paper .t{font-weight:500}
+  .paper .m{font-size:12px;color:var(--ink-faint)}
+  .paper .tag{font-size:11px;color:var(--accent);background:var(--accent-soft);border-radius:5px;padding:1px 6px;margin-left:6px}
+  .selbar{position:sticky;bottom:0;background:var(--surface);border-top:1px solid var(--line);padding:12px 0;display:flex;align-items:center;gap:12px}
+
+  /* gaps */
+  .cat{margin-bottom:18px}
+  .cat h3{font-size:13px;color:var(--accent);font-weight:600;margin:0 0 8px;display:flex;align-items:center;gap:8px}
+  .cat h3 .n{font-size:11px;color:var(--ink-faint);font-weight:400}
+  .gap{display:flex;align-items:flex-start;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line)}
+  .gap .txt{flex:1}
+  .badge{font-size:11px;color:var(--warn);background:var(--warn-soft);border-radius:5px;padding:1px 7px;white-space:nowrap}
+
+  /* topics */
+  .topic{border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:14px;background:var(--surface)}
+  .topic .tt{font-weight:600;font-size:15px;margin-bottom:8px}
+  .topic .cols{display:flex;gap:22px;flex-wrap:wrap;margin:10px 0}
+  .topic .pros,.topic .cons{flex:1;min-width:200px}
+  .topic .pros h4{color:var(--ok);margin:0 0 4px;font-size:12px}
+  .topic .cons h4{color:var(--warn);margin:0 0 4px;font-size:12px}
+  .topic ul{margin:0;padding-left:18px;font-size:13px;color:var(--ink-soft)}
+  .scores{display:flex;gap:18px;margin:10px 0}
+  .score{min-width:70px}
+  .score .lbl{font-size:12px;color:var(--ink-faint)}
+  .score .val{font-weight:600}
+  .score .track{height:4px;background:var(--line);border-radius:2px;margin-top:3px}
+  .score .fill{height:100%;background:var(--accent);border-radius:2px}
+  .advice{font-size:13px;color:var(--ink-soft);border-left:3px solid var(--line);padding-left:10px;margin:8px 0}
+  .backlink{color:var(--accent);cursor:pointer;font-size:13px}
+
+  /* modal */
+  .overlay{position:fixed;inset:0;background:rgba(28,27,26,.4);display:none;align-items:center;justify-content:center;z-index:100}
+  .overlay.open{display:flex}
+  .modal{background:var(--surface);border-radius:12px;width:min(640px,92vw);max-height:86vh;overflow:auto;padding:24px}
+  .modal h3{margin:0 0 4px;font-size:16px}
+  .modal .src{font-size:12px;color:var(--ink-faint);margin-bottom:14px}
+  .quote{font-family:var(--serif);font-size:15px;line-height:1.9;background:#FCFBF8;border:1px solid var(--line);
+    border-left:4px solid var(--accent);padding:14px 16px;border-radius:6px}
+  .quote mark{background:var(--highlight);padding:0 2px}
+  .close{float:right;border:0;background:transparent;font-size:20px;cursor:pointer;color:var(--ink-faint)}
+
+  /* report preview */
+  .report{font-family:var(--serif);font-size:14px;line-height:1.8}
+  .report h1{font-size:20px;border-bottom:1px solid var(--line);padding-bottom:8px}
+  .report h2{font-size:15px;margin-top:16px}
+  .report .ref{font-size:12px;color:var(--ink-soft)}
+
+  #toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;
+    padding:9px 16px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .2s;z-index:200;pointer-events:none}
+  #toast.show{opacity:1}
+  @media (prefers-reduced-motion: reduce){.bar>i{animation:none}}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand"><span class="name">选题台</span><span class="sub">GapFinder · 原型</span></div>
+  <div class="modes" role="tablist" aria-label="模式">
+    <button data-mode="standard" class="active">标准</button>
+    <button data-mode="fast">快速</button>
+    <button data-mode="evidence">证据</button>
+  </div>
+  <div class="spacer"></div>
+  <button class="btn" id="btnNew">新任务</button>
+  <button class="btn primary" id="btnExport" disabled>导出报告</button>
+  <button class="btn" id="btnSettings" aria-label="设置">⚙</button>
+</header>
+
+<div class="workspace">
+  <aside class="chatpane">
+    <div class="chatlog" id="chatlog"></div>
+    <div class="composer">
+      <input id="input" type="text" placeholder="输入你想研究的方向，例如：多无人机协同避障" aria-label="研究方向">
+      <button class="btn primary" id="btnSend">发送</button>
+    </div>
+  </aside>
+
+  <section class="resultpane" id="resultpane">
+    <div class="empty active" id="empty">
+      <div class="inner">
+        <h3>结果工作区</h3>
+        <p>缺口清单、候选选题、评分与溯源会自动沉淀在这里。<br>先在左侧输入一个方向开始。</p>
+      </div>
+    </div>
+
+    <!-- 选文献 -->
+    <div class="view" id="viewPapers">
+      <h2 class="title">选择要分析的文献</h2>
+      <p class="desc">勾选最多 <strong>10 篇</strong>。也可以「选择自备文件」（仅列出文件名，不解析正文）。</p>
+      <div id="paperList"></div>
+      <div class="selbar">
+        <span id="selCount" style="color:var(--ink-soft);font-size:13px">已选 0 / 10</span>
+        <button class="btn" id="btnFiles">选择自备文件</button>
+        <input type="file" id="fileInput" multiple accept=".pdf,.doc,.docx,.txt,.md" style="display:none">
+        <div class="spacer"></div>
+        <button class="btn primary" id="btnConfirm">分析所选文献</button>
+      </div>
+    </div>
+
+    <!-- 缺口清单 -->
+    <div class="view" id="viewGaps">
+      <h2 class="title">研究缺口清单</h2>
+      <p class="desc">按七类组织，每条可看原文溯源；标黄的为<span style="color:var(--warn)">低置信度</span>、建议人工复核。</p>
+      <div id="gapList"></div>
+      <p style="margin-top:16px"><span class="backlink" id="btnReSelect">← 回到选文献</span></p>
+    </div>
+
+    <!-- 选题详情 -->
+    <div class="view" id="viewTopics">
+      <p style="margin:0 0 12px"><span class="backlink" id="btnBackGaps">← 回到缺口清单</span></p>
+      <h2 class="title" id="topicGapTitle">候选选题</h2>
+      <p class="desc" id="topicGapDesc"></p>
+      <div id="topicList"></div>
+    </div>
+  </section>
+</div>
+
+<!-- 溯源弹层 -->
+<div class="overlay" id="ovEvidence">
+  <div class="modal">
+    <button class="close" data-close="ovEvidence" aria-label="关闭">×</button>
+    <h3 id="evTitle">原文溯源</h3>
+    <p class="src" id="evSrc"></p>
+    <div class="quote" id="evQuote"></div>
+  </div>
+</div>
+
+<!-- 评分依据弹层 -->
+<div class="overlay" id="ovScore">
+  <div class="modal">
+    <button class="close" data-close="ovScore" aria-label="关闭">×</button>
+    <h3 id="scTitle">评分依据</h3>
+    <p class="src" id="scSrc"></p>
+    <div class="quote" id="scQuote"></div>
+  </div>
+</div>
+
+<!-- 导出弹层 -->
+<div class="overlay" id="ovExport">
+  <div class="modal">
+    <button class="close" data-close="ovExport" aria-label="关闭">×</button>
+    <h3>导出报告</h3>
+    <p class="src">预览（.md 下载后可导入 Word / Typora / 笔记软件）</p>
+    <div class="report" id="reportPreview"></div>
+    <div style="margin-top:16px;display:flex;gap:10px">
+      <button class="btn primary" id="btnDownload">下载 .md</button>
+      <button class="btn" id="btnCopy">复制全文</button>
+    </div>
+  </div>
+</div>
+
+<!-- 设置弹层 -->
+<div class="overlay" id="ovSettings">
+  <div class="modal">
+    <button class="close" data-close="ovSettings" aria-label="关闭">×</button>
+    <h3>设置</h3>
+    <p class="src">数据与隐私（对应 PRD：提供数据删除机制）</p>
+    <p style="font-size:13px;color:var(--ink-soft)">删除后将清空本次所有文献、检索记录与选题结果，且不可恢复。</p>
+    <button class="btn" id="btnDeleteData" style="color:#B3261E;border-color:#E3B5B0">删除全部数据</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ============ 模拟数据 ============
+const PAPERS = [
+  {t:"分布式无人机集群的实时避障与编队控制",y:"2023",v:"IEEE Trans. Robotics",src:"arXiv"},
+  {t:"基于深度强化学习的多无人机路径规划",y:"2022",v:"IEEE RA-L",src:"arXiv"},
+  {t:"无人机蜂群协同避碰的分布式算法综述",y:"2021",v:"自动化学报",src:"OpenAlex"},
+  {t:"Model Predictive Control for UAV Swarm Navigation",y:"2020",v:"IEEE T-CST",src:"Semantic Scholar"},
+  {t:"复杂环境下无人机自主避障技术研究",y:"2019",v:"航空学报",src:"OpenAlex"},
+  {t:"Collaborative obstacle avoidance via potential fields",y:"2018",v:"J. Intell. Robot. Syst.",src:"Crossref"},
+  {t:"多智能体协同围捕与避障",y:"2023",v:"控制理论与应用",src:"OpenAlex"},
+  {t:"Learning-based trajectory prediction for drone crowds",y:"2024",v:"ICRA",src:"Semantic Scholar"},
+  {t:"无人机集群通信约束下的协同控制",y:"2022",v:"计算机学报",src:"OpenAlex"},
+  {t:"A review of collision avoidance for multi-UAV",y:"2023",v:"Drones (MDPI)",src:"Crossref"},
+  {t:"基于人工势场的无人机避障改进方法",y:"2020",v:"系统工程与电子技术",src:"OpenAlex"},
+  {t:"Safe swarm navigation under communication delay",y:"2024",v:"IEEE T-ASE",src:"Semantic Scholar"},
+  {t:"深度神经网络在无人机自主决策中的应用",y:"2021",v:"电子学报",src:"OpenAlex"},
+  {t:"多机协同任务分配的分布式算法",y:"2019",v:"控制与决策",src:"OpenAlex"},
+  {t:"Vision-based UAV collision avoidance: a survey",y:"2022",v:"IEEE Access",src:"Crossref"},
+  {t:"基于模型的无人机集群编队避障控制",y:"2023",v:"机器人",src:"OpenAlex"},
+  {t:"通信丢包下多无人机一致性控制",y:"2021",v:"自动化学报",src:"OpenAlex"},
+  {t:"Reinforcement learning for multi-agent navigation",y:"2023",v:"NeurIPS",src:"arXiv"},
+  {t:"无人机集群在复杂城市环境中的飞行实验",y:"2022",v:"航空学报",src:"OpenAlex"},
+  {t:"A benchmark for multi-UAV obstacle avoidance",y:"2024",v:"arXiv preprint",src:"arXiv"},
+];
+
+const GAPS = [
+  {cat:"证据缺口", txt:"现有避障算法多在仿真验证，缺真实多机实测数据支撑", conf:"high",
+   ev:{paper:"《复杂环境下无人机自主避障技术研究》", page:"第3页 第2段", q:"本文提出的方法<mark>仅在 Gazebo 仿真环境中完成验证</mark>，未在真实多机平台上开展实验。"}},
+  {cat:"方法缺口", txt:"深度强化学习方法未在通信受限场景下验证", conf:"high",
+   ev:{paper:"《基于深度强化学习的多无人机路径规划》", page:"第5页 第1段", q:"实验假设各无人机间<mark>通信链路理想、无丢包无时延</mark>，通信受限条件下的有效性有待验证。"}},
+  {cat:"理论/概念缺口", txt:"「协同避障」与「编队控制」概念边界不清，缺统一框架", conf:"low",
+   ev:{paper:"《无人机蜂群协同避碰的分布式算法综述》", page:"第1页 引言", q:"综述中将协同避碰与编队控制<mark>交替使用，未给出明确界定</mark>。"}},
+  {cat:"情境/条件缺口", txt:"已有方法假设理想通信，未考虑丢包、时延与干扰", conf:"high",
+   ev:{paper:"《Safe swarm navigation under communication delay》", page:"第2页 相关工作", q:"多数方法<mark>未显式建模通信时延</mark>，仅少数工作考虑常数时延。"}},
+  {cat:"时间缺口", txt:"2019年前的避障综述未涵盖深度学习方法", conf:"high",
+   ev:{paper:"《A review of collision avoidance for multi-UAV》", page:"第4页 表1", q:"该综述检索截止 2019 年，<mark>未纳入此后兴起的深度学习方法</mark>。"}},
+  {cat:"矛盾缺口", txt:"关于势场法是否导致局部极小，两篇文献结论冲突", conf:"low",
+   ev:{paper:"《Collaborative obstacle avoidance via potential fields》", page:"第6页 讨论", q:"本文认为势场法<mark>可避免局部极小</mark>，与文献[12]的结论相反。"}},
+  {cat:"证据缺口", txt:"缺多机协同避障的公开评测基准与统一指标", conf:"high",
+   ev:{paper:"《A benchmark for multi-UAV obstacle avoidance》", page:"第1页 摘要", q:"目前<mark>缺少公开、可复现的多机避障评测基准</mark>，各工作指标不一。"}},
+];
+
+const TOPICS = {
+  "方法缺口":[
+    {t:"通信受限下多无人机分布式避障的强化学习方法",
+     pros:["直接对标已有工作空白","仿真+半实物均可获得数据"],
+     cons:["通信受限建模复杂","baseline 难以对齐"],
+     s:{创新:7.5,可行:6.0,难度:8.0},
+     adv:"从「丢包率」这一个变量切入，先做单变量敏感性，再扩到时延+丢包组合。",
+     ev:{paper:"《基于深度强化学习的多无人机路径规划》",page:"第5页 第1段",q:"实验假设<mark>通信链路理想</mark>，通信受限条件下的有效性有待验证。"}},
+    {t:"面向通信时延的多机避障安全约束设计",
+     pros:["安全约束是热点","可复用现有时延模型"],
+     cons:["理论推导重","需要较强的控制背景"],
+     s:{创新:7.0,可行:5.5,难度:8.5},
+     adv:"以「时延上界」为约束，给出可证明的安全条件，再仿真验证。",
+     ev:{paper:"《Safe swarm navigation under communication delay》",page:"第2页 相关工作",q:"多数方法<mark>未显式建模通信时延</mark>。"}},
+    {t:"通信丢包下多机一致性与避障的联合控制",
+     pros:["问题明确、可复现","有成熟一致性理论可搭"],
+     cons:["与已有工作距离较近","创新点需再挖"],
+     s:{创新:6.0,可行:7.0,难度:7.0},
+     adv:"把避障作为一致性协议的约束项引入，先证明收敛性。",
+     ev:{paper:"《通信丢包下多无人机一致性控制》",page:"第4页",q:"<mark>丢包</mark>对一致性收敛的影响已有初步结果。"}},
+  ],
+  "证据缺口":[
+    {t:"多无人机协同避障的真实飞行实验与数据集",
+     pros:["缺数据是真空白","工作量可控"],
+     cons:["需要实物平台","受天气/场地限制"],
+     s:{创新:6.5,可行:5.0,难度:7.5},
+     adv:"先做 3 机小规模实验，把数据与指标公开，形成可复现基准。",
+     ev:{paper:"《复杂环境下无人机自主避障技术研究》",page:"第3页 第2段",q:"<mark>仅在仿真环境完成验证</mark>。"}},
+    {t:"多机避障公开评测基准的构建",
+     pros:["可直接复用为他人工作","学术影响力高"],
+     cons:["定义统一指标难","维护成本高"],
+     s:{创新:6.0,可行:6.0,难度:6.5},
+     adv:"从「成功率、碰撞率、飞行时间」三个指标起步，先覆盖 2-3 类场景。",
+     ev:{paper:"《A benchmark for multi-UAV obstacle avoidance》",page:"第1页",q:"<mark>缺少公开可复现的评测基准</mark>。"}},
+    {t:"仿真到实机的多机避障迁移实验",
+     pros:["sim-to-real 是热门","可结合已有仿真"],
+     cons:["迁移gap难量化","需要多次实机迭代"],
+     s:{创新:7.0,可行:4.5,难度:8.5},
+     adv:"先测「仿真成功率 vs 实机成功率」的差距，再定位迁移失败原因。",
+     ev:{paper:"《基于模型的无人机集群编队避障控制》",page:"第6页",q:"<mark>仿真与实机表现存在明显差距</mark>。"}},
+  ],
+  "理论/概念缺口":[
+    {t:"多机协同避障与编队控制的统一建模框架",
+     pros:["理论贡献清晰","可成为后续工作基础"],
+     cons:["框架抽象难落地","周期长"],
+     s:{创新:7.5,可行:5.0,难度:8.0},
+     adv:"先综述已有定义，给出一个可操作的边界划分，再用两个案例验证框架。",
+     ev:{paper:"《无人机蜂群协同避碰的分布式算法综述》",page:"第1页",q:"<mark>未给出明确界定</mark>。"}},
+    {t:"避障与编队的耦合度度量方法",
+     pros:["切入点新颖","可量化"],
+     cons:["缺乏参照","评价标准自定"],
+     s:{创新:7.0,可行:5.5,难度:7.5},
+     adv:"用「任务解耦程度」作为度量，比较三类算法的耦合度。",
+     ev:{paper:"《多智能体协同围捕与避障》",page:"第2页",q:"避障与协同目标<mark>存在耦合</mark>。"}},
+  ],
+  "情境/条件缺口":[
+    {t:"时变时延下多机避障的鲁棒控制",
+     pros:["比常数时延更贴近实际","有理论深度"],
+     cons:["时变建模难","证明复杂"],
+     s:{创新:7.5,可行:5.0,难度:8.5},
+     adv:"先处理「有界时变时延」，用李雅普诺夫方法证明鲁棒性。",
+     ev:{paper:"《Safe swarm navigation under communication delay》",page:"第2页",q:"仅少数工作考虑<mark>常数时延</mark>。"}},
+    {t:"电磁干扰环境下无人机集群避障",
+     pros:["场景具体、需求真实","差异化明显"],
+     cons:["实验环境难搭建","可复现性差"],
+     s:{创新:7.0,可行:4.5,难度:8.0},
+     adv:"先定义干扰模型（功率/频段），在仿真注入干扰验证。",
+     ev:{paper:"《无人机集群通信约束下的协同控制》",page:"第5页",q:"<mark>电磁干扰</mark>下的协同控制研究较少。"}},
+  ],
+  "时间缺口":[
+    {t:"深度学习方法在多机避障中的系统综述（2019 至今）",
+     pros:["综述需求明确","工作量可控"],
+     cons:["综述创新性一般","需大量文献梳理"],
+     s:{创新:5.5,可行:8.0,难度:5.0},
+     adv:"按「方法类别×场景」做二维分类，并给出待解决问题清单。",
+     ev:{paper:"《A review of collision avoidance for multi-UAV》",page:"第4页 表1",q:"<mark>未纳入深度学习方法</mark>。"}},
+    {t:"经典方法与学习方法的避障效果对比研究",
+     pros:["有明确对比框架","结论有说服力"],
+     cons:["公平对比难","baseline 选择有争议"],
+     s:{创新:6.0,可行:6.5,难度:6.0},
+     adv:"统一场景与指标，对比势场法、MPC、DRL 三类方法。",
+     ev:{paper:"《基于人工势场的无人机避障改进方法》",page:"第7页",q:"与学习方法<mark>缺乏统一对比</mark>。"}},
+  ],
+  "矛盾缺口":[
+    {t:"势场法局部极小问题的再检验",
+     pros:["争议点明确","有明确结论可发"],
+     cons:["需要严谨实验设计","可能被反驳"],
+     s:{创新:6.5,可行:6.5,难度:6.5},
+     adv:"复现两篇冲突文献的实验，给出局部极小出现的条件。",
+     ev:{paper:"《Collaborative obstacle avoidance via potential fields》",page:"第6页",q:"本文结论与文献[12]<mark>相反</mark>。"}},
+    {t:"多机避障中「安全性」定义的一致性研究",
+     pros:["概念澄清有价值","为评测提供基础"],
+     cons:["定义争议大","共识难达成"],
+     s:{创新:6.5,可行:6.0,难度:6.5},
+     adv:"梳理各工作对安全的不同定义，提出一个可量化的最小共识定义。",
+     ev:{paper:"《Safe swarm navigation under communication delay》",page:"第3页",q:"对「安全」的<mark>定义不统一</mark>。"}},
+  ],
+};
+
+// ============ 状态 ============
+let mode = "standard";
+let phase = "intro";           // intro | searching | papers | analyzing | gaps | topics
+let selected = new Set();
+let uploaded = [];             // 自备文件名
+let activeGap = null;
+let activeCat = null;
+let timers = [];
+
+function stopTimers(){ timers.forEach(clearTimeout); timers=[]; }
+
+// ============ 工具 ============
+const $ = s => document.querySelector(s);
+const chatlog = $("#chatlog");
+
+function toast(t){ const el=$("#toast"); el.textContent=t; el.classList.add("show");
+  setTimeout(()=>el.classList.remove("show"),1800); }
+
+function addMsg(who, html){
+  const d=document.createElement("div"); d.className="msg "+who;
+  const w=document.createElement("div"); w.className="who"; w.textContent = who==="ai" ? "选题台" : "你";
+  const b=document.createElement("div"); b.className="bubble"; b.innerHTML=html;
+  d.appendChild(w); d.appendChild(b); chatlog.appendChild(d); chatlog.scrollTop=chatlog.scrollHeight;
+  return b;
+}
+
+function term(text,tip){ return `<span class="term" data-tip="${tip}">${text}</span>`; }
+
+function showView(id){
+  ["viewPapers","viewGaps","viewTopics"].forEach(v=>$("#"+v).classList.remove("active"));
+  $("#empty").classList.remove("active");
+  if(id) $("#"+id).classList.add("active");
+}
+function showEmpty(){ showView(null); $("#empty").classList.add("active"); }
+
+// ============ 检索流程 ============
+function startSearch(direction){
+  phase="searching";
+  addMsg("user", direction);
+  const b = addMsg("ai", (mode==="fast"
+    ? "快速模式：跳过人工勾选，自动精选 8 篇文献。正在检索…"
+    : "好的，我先在 arXiv / Semantic Scholar / OpenAlex 检索这个方向的文献。")
+    + `<div class="progress"><div class="bar"><i></i></div><button class="btn small" data-act="stop">停止</button></div>`);
+  timers.push(setTimeout(()=>{
+    b.innerHTML = "检索完成，找到 <strong>20</strong> 篇候选文献，请在右侧勾选（最多 10 篇）。";
+    renderPapers();
+    if(mode==="fast"){ autoPick(); confirmAnalysis(); }
+    else phase="papers";
+  }, 1500));
+}
+
+function renderPapers(){
+  phase="papers"; showView("viewPapers");
+  const list=$("#paperList"); list.innerHTML="";
+  PAPERS.forEach((p,i)=>{
+    const row=document.createElement("div"); row.className="paper";
+    row.innerHTML = `<input type="checkbox" data-i="${i}" ${selected.has(i)?"checked":""}>
+      <div><div class="t">${p.t} <span class="tag">${p.src}</span></div>
+      <div class="m">${p.y} · ${p.v}</div></div>`;
+    row.querySelector("input").addEventListener("change",e=>{
+      if(e.target.checked){ if(selected.size+uploaded.length>=10){ e.target.checked=false; toast("最多选 10 篇"); return; } selected.add(i); }
+      else selected.delete(i);
+      updateSelCount();
+    });
+    list.appendChild(row);
+  });
+  uploaded.forEach(f=>{
+    const row=document.createElement("div"); row.className="paper";
+    row.innerHTML=`<div><div class="t">${f} <span class="tag">自备</span></div>
+      <div class="m">仅列出文件名，未解析正文</div></div>`;
+    list.appendChild(row);
+  });
+  updateSelCount();
+}
+
+function updateSelCount(){ $("#selCount").textContent=`已选 ${selected.size+uploaded.length} / 10`; }
+
+function autoPick(){ selected=new Set([0,1,2,3,6,7,9,11]); }
+
+function confirmAnalysis(){
+  if(selected.size+uploaded.length===0){ toast("请先勾选至少 1 篇文献"); return; }
+  phase="analyzing";
+  const n=selected.size+uploaded.length;
+  const b=addMsg("ai", `正在读 ${n} 篇全文，提取「研究问题—方法—结论—局限—未来工作」${term("五要素","从每篇全文提取的五个结构化字段")}，并解析图表与公式…`
+    +`<div class="progress"><div class="bar"><i></i></div><button class="btn small" data-act="stop">停止</button></div>`);
+  timers.push(setTimeout(()=>{
+    b.innerHTML=`分析完成。已在右侧沉淀 ${GAPS.length} 条研究缺口（按七类组织）。`;
+    renderGaps(); phase="gaps";
+    $("#btnExport").disabled=false;
+  },2000));
+}
+
+// ============ 缺口 ============
+function renderGaps(){
+  showView("viewGaps"); phase="gaps";
+  const list=$("#gapList"); list.innerHTML="";
+  const cats={};
+  GAPS.forEach(g=>{ (cats[g.cat]=cats[g.cat]||[]).push(g); });
+  for(const [cat,items] of Object.entries(cats)){
+    const c=document.createElement("div"); c.className="cat";
+    c.innerHTML=`<h3>${cat} <span class="n">${items.length} 条</span></h3>`;
+    items.forEach(g=>{
+      const row=document.createElement("div"); row.className="gap";
+      row.innerHTML=`<div class="txt">${g.txt}
+        ${g.conf==="low"?'<span class="badge">低置信度·建议复核</span>':''}</div>
+        <button class="btn small" data-act="ev">溯源</button>
+        <button class="btn small primary" data-act="open">展开选题</button>`;
+      row.querySelector('[data-act="ev"]').addEventListener("click",()=>openEvidence(g));
+      row.querySelector('[data-act="open"]').addEventListener("click",()=>{ activeGap=g; activeCat=cat; renderTopics(cat,g); });
+      c.appendChild(row);
+    });
+    list.appendChild(c);
+  }
+}
+
+function renderTopics(cat,g){
+  showView("viewTopics"); phase="topics";
+  $("#topicGapTitle").textContent = cat + " · 候选选题";
+  $("#topicGapDesc").textContent = g.txt;
+  const list=$("#topicList"); list.innerHTML="";
+  const tops=TOPICS[cat]||TOPICS["方法缺口"];
+  tops.forEach(t=>{
+    const d=document.createElement("div"); d.className="topic";
+    d.innerHTML=`<div class="tt">${t.t}</div>
+      <div class="cols">
+        <div class="pros"><h4>优点</h4><ul>${t.pros.map(x=>`<li>${x}</li>`).join("")}</ul></div>
+        <div class="cons"><h4>缺点 / 风险</h4><ul>${t.cons.map(x=>`<li>${x}</li>`).join("")}</ul></div>
+      </div>
+      <div class="scores">
+        ${Object.entries(t.s).map(([k,v])=>`<div class="score"><div class="lbl">${k}</div><div class="val">${v.toFixed(1)}</div><div class="track"><div class="fill" style="width:${v*10}%"></div></div></div>`).join("")}
+        <button class="btn small" data-act="basis" style="align-self:flex-end">查看评分依据</button>
+      </div>
+      <div class="advice"><strong>写作建议：</strong>${t.adv}</div>`;
+    d.querySelector('[data-act="basis"]').addEventListener("click",()=>openScore(t));
+    list.appendChild(d);
+  });
+}
+
+// ============ 溯源 / 评分 ============
+function openEvidence(g){
+  $("#evTitle").textContent = "原文溯源";
+  $("#evSrc").textContent = `${g.ev.paper} · ${g.ev.page}`;
+  $("#evQuote").innerHTML = g.ev.q;
+  $("#ovEvidence").classList.add("open");
+}
+function openScore(t){
+  $("#scTitle").textContent = "评分依据";
+  $("#scSrc").textContent = `${t.ev.paper} · ${t.ev.page}`;
+  $("#scQuote").innerHTML = t.ev.q;
+  $("#ovScore").classList.add("open");
+}
+
+// ============ 导出 ============
+function buildReport(){
+  const gaps = GAPS.slice(0,7);
+  const tops = TOPICS["方法缺口"].slice(0,2);
+  return `# 研究缺口与选题报告\n\n> 由选题台 GapFinder 生成 · 方向：多无人机协同避障\n\n## 一、研究缺口\n${gaps.map((g,i)=>`${i+1}. 【${g.cat}】${g.txt}（依据：${g.ev.paper}）`).join("\n")}\n\n## 二、候选选题（示例）\n${tops.map((t,i)=>`${i+1}. ${t.t}\n   - 可行性：${t.s.可行}/10；创新性：${t.s.创新}/10\n   - 写作建议：${t.adv}`).join("\n")}\n\n## 三、参考文献\n${PAPERS.slice(0,10).map(p=>`- ${p.t} (${p.y}) ${p.v}`).join("\n")}`;
+}
+function openExport(){
+  $("#reportPreview").innerHTML = `<h1>研究缺口与选题报告</h1>
+    <p>方向：多无人机协同避障 · 由选题台 GapFinder 生成</p>
+    <h2>一、研究缺口</h2>${GAPS.slice(0,7).map((g,i)=>`<p>${i+1}. 【${g.cat}】${g.txt} <span class="ref">（依据：${g.ev.paper}）</span></p>`).join("")}
+    <h2>二、候选选题（示例）</h2>${TOPICS["方法缺口"].slice(0,2).map((t,i)=>`<p>${i+1}. ${t.t}<br><span class="ref">可行性 ${t.s.可行}/10 · 创新性 ${t.s.创新}/10 · ${t.adv}</span></p>`).join("")}`;
+  $("#ovExport").classList.add("open");
+}
+
+// ============ 事件绑定 ============
+$("#btnSend").addEventListener("click", send);
+$("#input").addEventListener("keydown",e=>{ if(e.key==="Enter") send(); });
+function send(){
+  const v=$("#input").value.trim(); if(!v){ toast("先输入一个研究方向"); return; }
+  $("#input").value="";
+  if(phase==="gaps"||phase==="topics"){
+    addMsg("ai","检测到方向变化：复用已解析的全文与五要素，<strong>仅重跑检索</strong>（增量重算）。");
+  }
+  startSearch(v);
+}
+
+// 一键示例（在开场消息里注入）
+function greet(){
+  const html = `你好，我是<span class="term" data-tip="帮你从文献里找出‘你还没注意到的研究空白’">选题台</span>。告诉我你大概想做的方向，我帮你从一批文献里找出<b>你还没注意到的缺口</b>，再收敛成几个能开写的选题。`
+    + `<br><br>例如：<span class="chip" data-ex="多无人机协同避障">多无人机协同避障</span> <span class="chip" data-ex="大模型推理加速">大模型推理加速</span> <span class="chip" data-ex="电池热管理">电池热管理</span>`;
+  addMsg("ai", html);
+  chatlog.querySelectorAll("[data-ex]").forEach(c=>c.addEventListener("click",()=>{
+    startSearch(c.dataset.ex);
+  }));
+}
+greet();
+
+// 模式切换
+document.querySelectorAll(".modes button").forEach(b=>b.addEventListener("click",()=>{
+  document.querySelectorAll(".modes button").forEach(x=>x.classList.remove("active"));
+  b.classList.add("active"); mode=b.dataset.mode;
+  toast("已切换到"+(mode==="fast"?"快速":mode==="evidence"?"证据":"标准")+"模式");
+  if(mode==="evidence" && phase==="gaps") renderGaps();
+}));
+
+// 停止（事件委托，因为进度按钮是动态插入）
+chatlog.addEventListener("click",e=>{
+  const b=e.target.closest("[data-act='stop']"); if(!b) return;
+  stopTimers(); b.disabled=true; b.textContent="已停止";
+  addMsg("ai","已停止。你可以点右上角「新任务」重新开始。");
+});
+
+// 选文献按钮
+$("#btnFiles").addEventListener("click",()=>$("#fileInput").click());
+$("#fileInput").addEventListener("change",e=>{
+  const fs=[...e.target.files];
+  fs.forEach(f=>{ if(uploaded.length+selected.size>=10){ toast("最多选 10 篇"); return; } uploaded.push(f.name); });
+  renderPapers(); toast(`已添加 ${fs.length} 个自备文件（仅清单，未解析）`);
+});
+$("#btnConfirm").addEventListener("click",confirmAnalysis);
+$("#btnReSelect").addEventListener("click",()=>{ renderPapers(); });
+
+// 缺口/选题
+$("#btnBackGaps").addEventListener("click",renderGaps);
+
+// 顶部按钮
+$("#btnNew").addEventListener("click",()=>{
+  stopTimers(); phase="intro"; selected=new Set(); uploaded=[]; activeGap=null;
+  $("#btnExport").disabled=true; showEmpty(); chatlog.innerHTML=""; greet();
+  toast("已开始新任务");
+});
+$("#btnExport").addEventListener("click",openExport);
+$("#btnSettings").addEventListener("click",()=>$("#ovSettings").classList.add("open"));
+$("#btnDownload").addEventListener("click",()=>{
+  const blob=new Blob([buildReport()],{type:"text/markdown;charset=utf-8"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="研究缺口与选题报告.md";
+  document.body.appendChild(a); a.click(); a.remove(); toast("已开始下载 .md");
+});
+$("#btnCopy").addEventListener("click",()=>{
+  navigator.clipboard.writeText(buildReport()).then(()=>toast("已复制全文")).catch(()=>toast("复制失败，请手动选择"));
+});
+$("#btnDeleteData").addEventListener("click",()=>{
+  if(!confirm("确定删除全部数据？此操作不可恢复。")) return;
+  $("#ovSettings").classList.remove("open"); $("#btnNew").click(); toast("已删除全部数据");
+});
+
+// 关闭弹层（含点遮罩关闭）
+document.querySelectorAll("[data-close]").forEach(x=>x.addEventListener("click",()=>$("#"+x.dataset.close).classList.remove("open")));
+document.querySelectorAll(".overlay").forEach(o=>o.addEventListener("click",e=>{ if(e.target===o) o.classList.remove("open"); }));
+</script>
+</body>
+</html>
